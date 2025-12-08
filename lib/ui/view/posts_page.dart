@@ -1,42 +1,31 @@
-import 'package:cubit_test/ui/cubit/post_cubit.dart';
-import 'package:cubit_test/ui/cubit/post_state.dart';
 import 'package:cubit_test/utils/strings_manager.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class PostsPage extends StatelessWidget {
+import '../providers/posts_provider.dart';
+
+class PostsPage extends ConsumerWidget {
   const PostsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final postCubit = context.read<PostCubit>();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final result = ref.watch(postsProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(StringsManager.appbarTitle),
       ),
       body: Center(
-        child: BlocBuilder<PostCubit, PostState>(
-          builder: (context, state) {
-            if(state is PostInitial){
-              postCubit.getPosts();
-              return Text(StringsManager.initializing);
-            }else if( state is PostLoading){
-              return const CircularProgressIndicator();
-            }
-            else if (state is PostSuccess) {
+        child: result.when(
+            data: (posts) {
               return ListView.builder(
-                itemCount: state.posts.length,
-                itemBuilder: (_, i) => ListTile(
-                  title: Text(state.posts[i].title ?? ''),
-                ),
+                itemCount: posts.length,
+                itemBuilder: (_, i) =>
+                    ListTile(title: Text(posts[i].title ?? '')),
               );
-            } else if (state is PostError) {
-              return Text(state.error);
-            }
-            return const SizedBox.shrink();
-          },
-        ),
+            },
+            error: (e, _) => Center(child: Text("Error: $e")),
+            loading: () => const Center(child: CircularProgressIndicator())),
       ),
     );
   }
